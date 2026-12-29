@@ -1,0 +1,82 @@
+<!DOCTYPE html> <!-- Page HTML moderne -->
+<html lang="fr"> <!-- Langue : français -->
+<head> <!-- Réglages de la page -->
+<meta charset="utf-8"> <!-- Pour les accents -->
+<meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Adapté au téléphone -->
+<meta name="apple-mobile-web-app-capable" content="yes"> <!-- S'ouvre en plein écran -->
+<meta name="apple-mobile-web-app-title" content="Compteur"> <!-- Nom sous l'icône -->
+<link rel="apple-touch-icon" href="icon.png"> <!-- Icône de l'app -->
+<title>Compteur</title> <!-- Titre de la page -->
+<style> /* L'apparence */
+/* Fond noir, texte blanc, tout centré */
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #111; color: #fff; font-family: -apple-system, sans-serif; }
+/* Le grand chiffre */
+#jours { font-size: 120px; font-weight: bold; }
+/* Les boutons et la date */
+button, input { font-size: 18px; padding: 12px 20px; border-radius: 10px; border: none; }
+</style>
+</head>
+<body> <!-- Ce qu'on voit -->
+<div id="jours">0</div> <!-- Nombre de jours -->
+<div>jours</div> <!-- Légende -->
+<div id="record">Record : 0</div> <!-- Meilleur score -->
+<button id="reset">Recommencer</button> <!-- Remise à zéro -->
+<label>Depuis le <input type="date" id="date"></label> <!-- Choix de la date de départ -->
+
+<script> // Le fonctionnement
+// Donne la date du jour au format AAAA-MM-JJ
+function aujourdhui() {
+  const d = new Date(); // Maintenant
+  const mois = String(d.getMonth() + 1).padStart(2, "0"); // Mois sur 2 chiffres
+  const jour = String(d.getDate()).padStart(2, "0"); // Jour sur 2 chiffres
+  return d.getFullYear() + "-" + mois + "-" + jour; // On assemble
+}
+
+// Premier lancement : on démarre aujourd'hui
+if (!localStorage.getItem("debut")) localStorage.setItem("debut", aujourdhui());
+
+// Nombre de jours entre le départ et aujourd'hui
+function compter() {
+  const debut = Date.parse(localStorage.getItem("debut")); // Départ en millisecondes
+  const fin = Date.parse(aujourdhui()); // Aujourd'hui en millisecondes
+  return Math.round((fin - debut) / 86400000); // 86400000 = un jour
+}
+
+// Le record sauvegardé (0 au début)
+function lireRecord() {
+  return Number(localStorage.getItem("record") || 0);
+}
+
+// Met l'écran à jour
+function afficher() {
+  const n = compter(); // Jours actuels
+  document.getElementById("jours").textContent = n; // Grand chiffre
+  document.getElementById("record").textContent = "Record : " + Math.max(n, lireRecord()); // Record
+  document.getElementById("date").value = localStorage.getItem("debut"); // Date affichée
+  document.getElementById("date").max = aujourdhui(); // Pas de date future
+}
+
+// Quand on appuie sur Recommencer
+document.getElementById("reset").onclick = function () {
+  if (!confirm("Remettre à zéro ?")) return; // Annuler : rien ne change
+  localStorage.setItem("record", Math.max(compter(), lireRecord())); // Garde le record
+  localStorage.setItem("debut", aujourdhui()); // Repart d'aujourd'hui
+  afficher(); // Actualise
+};
+
+// Quand on change la date de départ
+document.getElementById("date").onchange = function (e) {
+  const v = e.target.value; // Date choisie
+  if (v && v <= aujourdhui()) localStorage.setItem("debut", v); // On refuse le futur
+  afficher(); // Actualise
+};
+
+// Actualise quand on revient sur l'app
+document.addEventListener("visibilitychange", afficher);
+// Premier affichage
+afficher();
+// Active le mode hors ligne
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
